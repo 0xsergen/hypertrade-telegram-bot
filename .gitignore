@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.claude/
+data/
+*.log
+.DS_Store
+internal-docs/
