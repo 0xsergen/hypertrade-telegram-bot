@@ -28,6 +28,7 @@ import { parseCloseCommand, parseOrderCommand } from "./parsers.js";
 import {
   HTML_PARSE_MODE,
   aiAnswerMessage,
+  aiThinkingMessage,
   aiUnavailableMessage,
   approvalStatusMessage,
   askUsageHint,
@@ -631,9 +632,12 @@ export function createBot(token: string, deps: BotDependencies): Bot<BotContext>
     }
     const telegramId = requireTelegramId(ctx);
     await deps.premiumGate.authorize({ telegramId, command: "ask" });
-    await ctx.replyWithChatAction("typing").catch(() => undefined);
-    const ask = await deps.askAgent.ask(question);
-    await reply(ctx, aiAnswerMessage("ask", ask.answer, ask.queries.length));
+    const waitMsg = await ctx.reply(aiThinkingMessage("ask"), REPLY_OPTIONS);
+    deps.askAgent.ask(question).then(async (ask) => {
+      await ctx.api.editMessageText(ctx.chat!.id, waitMsg.message_id, aiAnswerMessage("ask", ask.answer, ask.queries.length), REPLY_OPTIONS);
+    }).catch(async () => {
+      await ctx.api.editMessageText(ctx.chat!.id, waitMsg.message_id, "Failed to get an answer. Please try again.", REPLY_OPTIONS).catch(() => undefined);
+    });
   });
 
   bot.command("digest", async (ctx) => {
@@ -643,9 +647,12 @@ export function createBot(token: string, deps: BotDependencies): Bot<BotContext>
     }
     const telegramId = requireTelegramId(ctx);
     await deps.premiumGate.authorize({ telegramId, command: "digest" });
-    await ctx.replyWithChatAction("typing").catch(() => undefined);
-    const ask = await deps.askAgent.ask(DIGEST_PROMPT);
-    await reply(ctx, aiAnswerMessage("digest", ask.answer, ask.queries.length));
+    const waitMsg = await ctx.reply(aiThinkingMessage("digest"), REPLY_OPTIONS);
+    deps.askAgent.ask(DIGEST_PROMPT).then(async (ask) => {
+      await ctx.api.editMessageText(ctx.chat!.id, waitMsg.message_id, aiAnswerMessage("digest", ask.answer, ask.queries.length), REPLY_OPTIONS);
+    }).catch(async () => {
+      await ctx.api.editMessageText(ctx.chat!.id, waitMsg.message_id, "Failed to generate digest. Please try again.", REPLY_OPTIONS).catch(() => undefined);
+    });
   });
 
   bot.on("message:text", async (ctx) => {

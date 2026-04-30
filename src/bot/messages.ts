@@ -743,6 +743,11 @@ export function askPromptMessage(): string {
   ]);
 }
 
+export function aiThinkingMessage(command: "ask" | "digest"): string {
+  const label = command === "ask" ? "Analyzing your question" : "Generating market digest";
+  return `${STATUS.info} ${bold(label)}, please wait\u2026`;
+}
+
 export function aiAnswerMessage(command: "ask" | "digest", answer: string, queryCount: number): string {
   const heading = command === "ask" ? "AI answer" : "Daily market digest";
   const footer = queryCount > 0
